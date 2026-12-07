@@ -3,6 +3,12 @@
 
 # include <stdio.h>
 # include <stdlib.h>
+# include <unistd.h>
 
+
+typedef struct  s_opts {
+    int         verbose;
+    char        *host;
+} t_opts;
 
 #endif
