@@ -1,6 +1,6 @@
 
 #include "ft_ping.h"
-
+#include "network.h"
 
 
 void print_try(){
@@ -49,13 +49,35 @@ int parse_args(int argc, char **argv, t_opts *op){
 
 int main(int argc, char **argv) {
 
+    t_ping      ping   = {0};
     t_opts      op     = {0};
+
+    ping.op = op;
+    
     int         res     = 0; 
 
+    // parse flags and host
     res = parse_args(argc, argv, &op);
     if (res)
         return (res);
+    
+    // resolve host IP 
+    resolve_address(&ping);
 
+    // socket creation 
+    int fd = create_socker();
+    if (fd < 0) {
+        printf("create socker faield \n");
+        exit(fd);
+    }
+
+    ping.socket_fd = fd;
+    
+    // ping loop !
+    
+
+
+    close(fd);
     printf("verbose=%d host=%s\n", op.verbose, op.host);
     return 0;
    
