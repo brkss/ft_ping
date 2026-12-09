@@ -64,7 +64,7 @@ int main(int argc, char **argv) {
         return (res);
     
     // resolve host IP 
-    int resolved = resolve_address(&ping.op);
+    int resolved = resolve_address(&ping);
     if (resolved != 0) {
         exit(1);
     }
@@ -82,9 +82,20 @@ int main(int argc, char **argv) {
     
     unsigned char packet[PING_PKTLEN];
 
-    build_packet(packet, ping.id, ping.seq);
+    
 
-    debug_packet(packet, PING_PKTLEN);
+    ssize_t sent = 0;
+    while(1) {
+        build_packet(packet, ping.id, ping.seq);
+        sent = sendto(ping.socket_fd, packet, PING_PKTLEN, 0, (struct sockaddr *)&ping.dest, sizeof(ping.dest));
+        if (sent < 0) {
+            printf("ft_ping: failed to send packet !\n");
+            exit(1);
+        }else if (sent != PING_PKTLEN)
+            printf("ft_ping: packet sent partially!\n");
+        ping.seq++;
+        sleep(1);
+    }
 
     close(fd);
     printf("verbose=%d host=%s\n", op.verbose, op.host);

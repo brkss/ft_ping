@@ -5,10 +5,9 @@
 
 
 
-int     resolve_address(t_opts *op){
+int     resolve_address(t_ping *ping){
     struct      addrinfo    hints;
     struct      addrinfo    *res;
-    struct      sockaddr_in addr;
     char        ip[INET_ADDRSTRLEN];
     int         err;
 
@@ -17,20 +16,20 @@ int     resolve_address(t_opts *op){
     hints.ai_socktype = SOCK_RAW;
     hints.ai_protocol = IPPROTO_ICMP;
 
-    printf("resolving [%s]\n", op->host);
+    printf("resolving [%s]\n", ping->op.host);
 
-    err = getaddrinfo(op->host, NULL, &hints, &res);
+    err = getaddrinfo(ping->op.host, NULL, &hints, &res);
     if (err != 0){
         printf("error : %s\n", gai_strerror(err));
         return (1);
     }
 
-    memcpy(&addr, res->ai_addr, sizeof(addr));
+    memcpy(&ping->dest, res->ai_addr, sizeof(ping->dest));
     freeaddrinfo(res);
 
-    inet_ntop(AF_INET, &addr.sin_addr, ip, sizeof(ip));
+    inet_ntop(AF_INET, &ping->dest.sin_addr, ip, sizeof(ip));
     
-    printf("%s -> (%s)\n", op->host, ip);
+    printf("%s -> (%s)\n", ping->op.host, ip);
     
     
     return (0);
