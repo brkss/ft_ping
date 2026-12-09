@@ -52,17 +52,22 @@ int main(int argc, char **argv) {
     t_ping      ping   = {0};
     t_opts      op     = {0};
 
-    ping.op = op;
+    ping.op     = op;
+    ping.id     = getpid() & 0xFFFF;
+    ping.seq    = 0;
     
     int         res     = 0; 
 
     // parse flags and host
-    res = parse_args(argc, argv, &op);
+    res = parse_args(argc, argv, &ping.op);
     if (res)
         return (res);
     
     // resolve host IP 
-    resolve_address(&ping);
+    int resolved = resolve_address(&ping.op);
+    if (resolved != 0) {
+        exit(1);
+    }
 
     // socket creation 
     int fd = create_socker();
@@ -75,7 +80,11 @@ int main(int argc, char **argv) {
     
     // ping loop !
     
+    unsigned char packet[PING_PKTLEN];
 
+    build_packet(packet, ping.id, ping.seq);
+
+    debug_packet(packet, PING_PKTLEN);
 
     close(fd);
     printf("verbose=%d host=%s\n", op.verbose, op.host);

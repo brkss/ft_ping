@@ -10,6 +10,10 @@
 # include <netinet/in.h>     /* struct sockaddr_in */
 # include <sys/socket.h>   /* socket */
 # include <errno.h>
+#include <netinet/ip_icmp.h>   /* struct icmphdr, ICMP_ECHO */
+#include <sys/time.h>          /* gettimeofday */
+#include <netinet/ip_icmp.h>   /* struct icmphdr, ICMP_ECHO */
+#include <arpa/inet.h>         /* htons */
 
 typedef struct  s_opts {
     int         verbose;
@@ -21,6 +25,8 @@ typedef struct s_ping {
     struct          sockaddr_in     dest;
     char            ip[INET_ADDRSTRLEN];
     int             socket_fd;
+    uint16_t        id;
+    uint16_t        seq;
 } t_ping;
 
 #endif

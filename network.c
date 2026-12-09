@@ -5,7 +5,7 @@
 
 
 
-int     resolve_address(t_ping *ping){
+int     resolve_address(t_opts *op){
     struct      addrinfo    hints;
     struct      addrinfo    *res;
     struct      sockaddr_in addr;
@@ -17,7 +17,9 @@ int     resolve_address(t_ping *ping){
     hints.ai_socktype = SOCK_RAW;
     hints.ai_protocol = IPPROTO_ICMP;
 
-    err = getaddrinfo(ping->op.host, NULL, &hints, &res);
+    printf("resolving [%s]\n", op->host);
+
+    err = getaddrinfo(op->host, NULL, &hints, &res);
     if (err != 0){
         printf("error : %s\n", gai_strerror(err));
         return (1);
@@ -28,7 +30,7 @@ int     resolve_address(t_ping *ping){
 
     inet_ntop(AF_INET, &addr.sin_addr, ip, sizeof(ip));
     
-    printf("%s -> (%s)\n", ping->op.host, ip);
+    printf("%s -> (%s)\n", op->host, ip);
     
     
     return (0);
@@ -50,3 +52,61 @@ int     create_socker(){
 
     return (fd);
 }
+
+
+void    build_packet(unsigned char *buf, uint16_t id, uint16_t seq) {
+    struct      icmphdr     *icmp;
+    struct      timeval     now;
+    size_t                  i;
+
+    memset(buf, 0, PING_PKTLEN); // should be changed with PING_PKTLEN
+    icmp = (struct icmphdr *)buf;
+    icmp->type = ICMP_ECHO;
+    icmp->code = 0;
+    icmp->un.echo.id = htons(id);
+    icmp->un.echo.sequence = htons(seq);
+
+    gettimeofday(&now, NULL);
+    memcpy(buf + sizeof(struct icmphdr), &now, sizeof(now));
+ 
+    i = sizeof(struct icmphdr) + sizeof(now);
+    while (i < PING_PKTLEN) {
+        buf[i] = (unsigned char)i;
+        i++;
+    }
+
+    icmp->checksum = 0;
+    icmp->checksum = checksum(buf, PING_PKTLEN);
+}
+
+
+uint16_t    checksum(void *data, int len) {
+    uint16_t    *ptr;
+    uint32_t    sum;
+
+    ptr = data;
+    sum = 0;
+
+
+    while (len > 1){
+        sum += *ptr;
+        ptr++;
+        len -= 2;
+    }
+
+    if (len == 1)
+        sum += *(uint8_t *)ptr;
+    while (sum >> 16) 
+        sum = (sum & 0xFFFF) + (sum >> 16);
+
+    return ((uint16_t)~sum);
+}
+
+// void    ping_loop(t_ping *ping){
+
+
+
+//     while (1){
+
+//     }
+// }

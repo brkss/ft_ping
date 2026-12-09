@@ -1,0 +1,14 @@
+setup:  parse args → resolve host → create socket → print "PING ..." header
+
+loop (while not stopped):
+    1. build the packet (seq = n, fresh timestamp, recalculate checksum)
+    2. sendto → sent_count++
+    3. wait for a reply, for up to ~1 second:
+         - your Echo Reply (matching id) → print "64 bytes from ...", received_count++
+         - someone else's ICMP packet → ignore it and keep waiting
+         - an error reply (e.g. TTL exceeded) → print it (detailed with -v)
+         - nothing before the timeout → print nothing and carry on
+    4. wait out the rest of the 1-second interval
+    5. seq++
+
+after the loop:  print the "--- host ping statistics ---" block → cleanup → exit
