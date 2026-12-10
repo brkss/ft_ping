@@ -93,6 +93,9 @@ int main(int argc, char **argv) {
             exit(1);
         }else if (sent != PING_PKTLEN)
             printf("ft_ping: packet sent partially!\n");
+        
+        receive_reply(&ping);
+        
         ping.seq++;
         sleep(1);
     }

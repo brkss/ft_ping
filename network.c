@@ -16,8 +16,6 @@ int     resolve_address(t_ping *ping){
     hints.ai_socktype = SOCK_RAW;
     hints.ai_protocol = IPPROTO_ICMP;
 
-    printf("resolving [%s]\n", ping->op.host);
-
     err = getaddrinfo(ping->op.host, NULL, &hints, &res);
     if (err != 0){
         printf("error : %s\n", gai_strerror(err));
@@ -101,11 +99,59 @@ uint16_t    checksum(void *data, int len) {
     return ((uint16_t)~sum);
 }
 
-// void    ping_loop(t_ping *ping){
+
+int         receive_reply(t_ping *ping){
+
+
+    unsigned char       buf[RCV_BUFLEN];
+    struct sockaddr_in  from;
+    socklen_t           fromlen;
+    ssize_t             n;
+    struct iphdr        *ip;
+    struct icmphdr      *icmp;
+    int                 iplen;
+    char                from_ip[INET_ADDRSTRLEN];
+
+    struct timeval      now;
+    struct timeval      sent;
+    double              rtt;
 
 
 
-//     while (1){
+    while (1) {
+        fromlen = sizeof(from);
+        n = recvfrom(ping->socket_fd, buf, sizeof(buf), 0, (struct sockaddr *)&from, &fromlen);
+        gettimeofday(&now, NULL);
 
-//     }
-// }
+        if (n < 0){
+            if (errno == EAGAIN || errno == EWOULDBLOCK) // 
+                return (0);
+            if (errno == EINTR) // ctr + c
+                return (0);
+            perror("ft_ping : failed to recieve packet\n");
+            return (-1);
+        }
+
+        ip = (struct iphdr *)buf; // ip header
+        iplen = ip->ihl * 4; // ihl count 4 byte units 
+        if (n < iplen + (ssize_t)sizeof(struct icmphdr))
+            continue; // too short to be valid !
+        icmp = (struct icmphdr *)(buf + iplen); // icmp start after header 
+        if (ntohs(icmp->un.echo.id) != ping->id) // not our ft_ping !
+            continue;
+        
+        inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
+
+        memcpy(&sent, buf + iplen + sizeof(struct icmphdr), sizeof(sent));
+        rtt = (now.tv_sec - sent.tv_sec) * 1000.0 + (now.tv_usec - sent.tv_usec) / 1000.0;
+
+        printf("%zd bytes from %s: icmp_seq=%u ttl=%u time=%.3f ms\n",
+            n - iplen,
+            from_ip,
+            ntohs(icmp->un.echo.sequence),
+            ip->ttl,
+            rtt
+        );
+        return(1);
+    }
+}
