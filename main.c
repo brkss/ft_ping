@@ -3,6 +3,13 @@
 #include "network.h"
 
 
+volatile int keepRunning = 1;
+
+void handleSigInt() {
+    keepRunning = 0;
+}
+
+
 void print_try(){
     printf("try 'ft_ping -?' for more informations\n");
 }
@@ -49,6 +56,8 @@ int parse_args(int argc, char **argv, t_opts *op){
 
 int main(int argc, char **argv) {
 
+    signal(SIGINT, handleSigInt);
+
     t_ping      ping   = {0};
     t_opts      op     = {0};
 
@@ -82,10 +91,10 @@ int main(int argc, char **argv) {
     
     unsigned char packet[PING_PKTLEN];
 
-    
+    printf("ft_ping %s (%s): 56 data bytes\n", ping.op.host, ping.ip);
 
     ssize_t sent = 0;
-    while(1) {
+    while(keepRunning) {
         build_packet(packet, ping.id, ping.seq);
         sent = sendto(ping.socket_fd, packet, PING_PKTLEN, 0, (struct sockaddr *)&ping.dest, sizeof(ping.dest));
         if (sent < 0) {
@@ -94,13 +103,33 @@ int main(int argc, char **argv) {
         }else if (sent != PING_PKTLEN)
             printf("ft_ping: packet sent partially!\n");
         
-        receive_reply(&ping);
+        if (sent == PING_PKTLEN)
+            ping.sent++;
+        
+        if (receive_reply(&ping) == 1)
+            ping.received++;
         
         ping.seq++;
         sleep(1);
     }
 
     close(fd);
+
+    unsigned int loss = 0;
+    if (ping.sent > 0) 
+        loss = (ping.sent - ping.received) * 100 / ping.sent;
+ 
+    printf("--- %s ft_ping statistics ---\n", ping.op.host);
+    printf("%u packets transmitted, %u packets received, %u%% packet loss \n", ping.sent, ping.received, loss);
+    
+    double avg;
+    double stddev;
+
+    if (ping.received > 0){
+        avg = ping.rtt_sum / ping.received;
+        stddev = sqrt(ping.rtt_sumsq / ping.received - avg * avg);
+        printf("round-trip min/avg/max/stddev = %.3f/%.3f/%.3f/%.3f ms\n", ping.rtt_min, avg, ping.rtt_max, stddev);
+    }
     printf("verbose=%d host=%s\n", op.verbose, op.host);
     return 0;
    

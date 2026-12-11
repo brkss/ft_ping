@@ -26,9 +26,8 @@ int     resolve_address(t_ping *ping){
     freeaddrinfo(res);
 
     inet_ntop(AF_INET, &ping->dest.sin_addr, ip, sizeof(ip));
-    
-    printf("%s -> (%s)\n", ping->op.host, ip);
-    
+
+    memcpy(&ping->ip, ip, sizeof(ping->ip));
     
     return (0);
 }
@@ -144,6 +143,15 @@ int         receive_reply(t_ping *ping){
 
         memcpy(&sent, buf + iplen + sizeof(struct icmphdr), sizeof(sent));
         rtt = (now.tv_sec - sent.tv_sec) * 1000.0 + (now.tv_usec - sent.tv_usec) / 1000.0;
+
+        // stats !
+        if (ping->received == 0 || rtt < ping->rtt_min)
+            ping->rtt_min = rtt;
+        if (rtt > ping->rtt_max)
+            ping->rtt_max = rtt;
+
+        ping->rtt_sum += rtt;
+        ping->rtt_sumsq += rtt * rtt;
 
         printf("%zd bytes from %s: icmp_seq=%u ttl=%u time=%.3f ms\n",
             n - iplen,

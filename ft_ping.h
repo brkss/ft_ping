@@ -14,6 +14,8 @@
 #include <sys/time.h>          /* gettimeofday */
 #include <netinet/ip_icmp.h>   /* struct icmphdr, ICMP_ECHO */
 #include <arpa/inet.h>         /* htons */
+#include <signal.h>
+#include <math.h>
 
 typedef struct  s_opts {
     int         verbose;
@@ -27,6 +29,14 @@ typedef struct s_ping {
     int             socket_fd;
     uint16_t        id;
     uint16_t        seq;
+
+    unsigned int    sent;
+    unsigned int    received;
+
+    double          rtt_min;
+    double          rtt_max;
+    double          rtt_sum;
+    double          rtt_sumsq;      
 } t_ping;
 
 #endif
