@@ -3,9 +3,10 @@
 #include "network.h"
 
 
-volatile int keepRunning = 1;
+volatile sig_atomic_t  keepRunning = 1;
 
-void handleSigInt() {
+void handleSigInt(int sig) {
+    (void)sig;
     keepRunning = 0;
 }
 
@@ -31,7 +32,6 @@ int parse_args(int argc, char **argv, t_opts *op){
             break;
         if (opt == 'v'){
             op->verbose = 1;
-            printf("verbosing ....\n");
         }
         else if (opt == '?' && optopt == 0){
             print_help();
@@ -81,7 +81,7 @@ int main(int argc, char **argv) {
     // socket creation 
     int fd = create_socker();
     if (fd < 0) {
-        printf("create socker faield \n");
+        printf("ft_ping: create socket faield \n");
         exit(fd);
     }
 
@@ -91,7 +91,10 @@ int main(int argc, char **argv) {
     
     unsigned char packet[PING_PKTLEN];
 
-    printf("ft_ping %s (%s): 56 data bytes\n", ping.op.host, ping.ip);
+    printf("ft_ping %s (%s): 56 data bytes", ping.op.host, ping.ip);
+    if (ping.op.verbose)
+        printf(", id 0x%04x = %u", ping.id, ping.id);
+    printf("\n");
 
     ssize_t sent = 0;
     while(keepRunning) {

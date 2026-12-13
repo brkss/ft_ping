@@ -12,3 +12,16 @@ loop (while not stopped):
     5. seq++
 
 after the loop:  print the "--- host ping statistics ---" block → cleanup → exit
+
+
+-- useful 
+
+change system default ttl : to test -v 
+
+```bash
+sudo sysctl -w net.ipv4.ip_default_ttl=? # 64 is the default 
+```
+
+--- failed test cases 
+    [] -- 
+    [] --

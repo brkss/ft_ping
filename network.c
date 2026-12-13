@@ -35,14 +35,24 @@ int     resolve_address(t_ping *ping){
 
 // create socket , return a socket file descriptor or -1 in case creation failed
 int     create_socker(){
-   int      fd;
+   int              fd;
+   struct timeval   tv;
+
+   tv.tv_sec = 1;
+   tv.tv_usec = 0;
 
     fd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+    
     if (fd < 0) {
         if (errno == EPERM || errno == EACCES)
             printf("ft_ping: socket create failed : need sudo permission!\n");
         else 
             printf("ft_ping: create socket failed %s\n", strerror(errno));
+        return (-1);
+    }
+    // set socket timeout 
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0){
+        close(fd);
         return (-1);
     }
 
@@ -99,7 +109,60 @@ uint16_t    checksum(void *data, int len) {
 }
 
 
-int         receive_reply(t_ping *ping){
+
+void                    print_ip_dump(struct iphdr *ip, struct icmphdr *icmp){
+
+    unsigned char      *bytes;
+    size_t              i;
+
+    (void)icmp;
+    char                src[INET_ADDRSTRLEN];
+    char                dst[INET_ADDRSTRLEN];
+    uint16_t            frag;
+
+
+    bytes = (unsigned char *)ip;
+    printf("IP Hdr Dump:\n");
+    i = 0;
+
+    while (i < sizeof(struct iphdr)){
+        printf("%02x", bytes[i]);
+        if (i % 2 == 1)
+            printf(" ");
+        i++;
+    }
+
+    printf("\n");
+    
+    printf("Vr HL TOS  Len   ID Flg  off TTL Pro  cks      Src\tDst\tData\n");
+
+    inet_ntop(AF_INET, &ip->saddr, src, sizeof(src));
+    inet_ntop(AF_INET, &ip->daddr, dst, sizeof(dst));
+    frag = ntohs(ip->frag_off);
+
+    printf(" %1x  %1x  %02x %04x %04x   %1x %04x  %02x  %02x %04x %s  %s \n",
+        ip->version, ip->ihl, ip->tos, ntohs(ip->tot_len), ntohs(ip->id),
+        (frag >> 13) & 0x7, frag & 0x1FFF, ip->ttl, ip->protocol,
+        ntohs(ip->check), src, dst);
+
+    printf("ICMP: type %u, code %u, size %d, id 0x%04x, seq 0x%04x\n",
+        icmp->type, icmp->code, ntohs(ip->tot_len) - ip->ihl * 4,
+        ntohs(icmp->un.echo.id), ntohs(icmp->un.echo.sequence));
+}
+
+
+static const char*       icmp_error_message(uint8_t type, uint8_t code) {
+    
+    if (type == ICMP_TIME_EXCEEDED && code == 0)
+        return ("Time to live exceeded");
+    if (type == ICMP_DEST_UNREACH && code == 1) 
+        return ("Destination Host Unreachable");
+    
+    return ("Unkown Error");
+}
+
+
+int                     receive_reply(t_ping *ping){
 
 
     unsigned char       buf[RCV_BUFLEN];
@@ -127,7 +190,7 @@ int         receive_reply(t_ping *ping){
                 return (0);
             if (errno == EINTR) // ctr + c
                 return (0);
-            perror("ft_ping : failed to recieve packet\n");
+            printf("ft_ping : failed to recieve packet\n");
             return (-1);
         }
 
@@ -136,11 +199,33 @@ int         receive_reply(t_ping *ping){
         if (n < iplen + (ssize_t)sizeof(struct icmphdr))
             continue; // too short to be valid !
         icmp = (struct icmphdr *)(buf + iplen); // icmp start after header 
+
+        // ttl check ! 
+        if (icmp->type == ICMP_TIME_EXCEEDED || icmp->type == ICMP_DEST_UNREACH){
+            struct iphdr    *inner_ip = (struct iphdr *)(icmp + 1);
+            struct icmphdr  *inner_icmp = (struct icmphdr *) ((unsigned char *)inner_ip + inner_ip->ihl * 4);
+
+            if((unsigned char *)(inner_icmp + 1) > buf + n) {
+                continue;
+            }
+            if (ntohs(inner_icmp->un.echo.id) != ping->id) {
+                continue;
+            }
+            inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
+            printf("%zd bytes from %s: %s\n", n - iplen, from_ip, icmp_error_message(icmp->type, icmp->code));
+            if (ping->op.verbose)
+                print_ip_dump(inner_ip, inner_icmp);
+            return (2);
+        }
+
+        if (icmp->type != ICMP_ECHOREPLY) // check bounced back packets 
+            continue;
         if (ntohs(icmp->un.echo.id) != ping->id) // not our ft_ping !
             continue;
         
+        if (n < iplen + (ssize_t)(sizeof(struct icmphdr) + sizeof(sent)))
+            continue;
         inet_ntop(AF_INET, &from.sin_addr, from_ip, sizeof(from_ip));
-
         memcpy(&sent, buf + iplen + sizeof(struct icmphdr), sizeof(sent));
         rtt = (now.tv_sec - sent.tv_sec) * 1000.0 + (now.tv_usec - sent.tv_usec) / 1000.0;
 
