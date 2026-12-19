@@ -15,6 +15,7 @@
 #include <netinet/ip_icmp.h>   /* struct icmphdr, ICMP_ECHO */
 #include <arpa/inet.h>         /* htons */
 #include <signal.h>
+#include <time.h>            /* clock_gettime */
 #include <math.h>
 
 typedef struct  s_opts {
@@ -38,5 +39,7 @@ typedef struct s_ping {
     double          rtt_sum;
     double          rtt_sumsq;      
 } t_ping;
+
+extern volatile sig_atomic_t    keepRunning;
 
 #endif

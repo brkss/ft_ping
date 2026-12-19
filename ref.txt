@@ -1,9 +1,0 @@
-PING 8.8.8.8 (8.8.8.8): 56 data bytes
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
-92 bytes from timeloop.mshome.net (172.25.96.1): Time to live exceeded
---- 8.8.8.8 ping statistics ---
-6 packets transmitted, 0 packets received, 100% packet loss

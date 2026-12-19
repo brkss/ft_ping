@@ -15,5 +15,6 @@ int         create_socker();
 void        build_packet(unsigned char *buf, uint16_t id, uint16_t seq);
 uint16_t    checksum(void *data, int len);
 int         receive_reply(t_ping *ping);
+void        wait_replies(t_ping *ping, struct timespec *start);
 
 # endif

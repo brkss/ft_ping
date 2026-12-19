@@ -4,9 +4,9 @@ CC			= gcc
 CFLAGS		= -Wall -Wextra -Werror
 LDLIBS		= -lm
 
-SRCS		= main.c network.c
+SRCS		= main.c network.c parser.c
 
-HEADERS		= ft_ping.h network.h
+HEADERS		= ft_ping.h network.h parser.h
 
 OBJS		= $(SRCS:.c=.o)
 
